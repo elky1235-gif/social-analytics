@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ig-grad-start: #833ab4;
+    --ig-grad-mid: #fd1d1d;
+    --ig-grad-end: #fcb045;
+    --fb-blue: #1877f2;
+    --fb-blue-dark: #0d5dbf;
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --surface2: #f7f8fa;
+    --border: #e4e6ea;
+    --text-main: #1c1e21;
+    --text-muted: #65676b;
+    --text-light: #90949c;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.10);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --tab-active-color: #1877f2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text-main);
+    direction: rtl;
+    min-height: 100vh;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow-sm);
+  }
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    gap: 16px;
+  }
+  .brand {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ig-grad-start), var(--ig-grad-end));
+  }
+
+  /* ─── PLATFORM TABS ─── */
+  .platform-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .ptab {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 18px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .ptab:hover { background: var(--surface); color: var(--text-main); }
+  .ptab.active-ig {
+    background: var(--surface);
+    color: var(--ig-grad-start);
+    box-shadow: var(--shadow-sm);
+  }
+  .ptab.active-fb {
+    background: var(--surface);
+    color: var(--fb-blue);
+    box-shadow: var(--shadow-sm);
+  }
+  .ptab-icon { width: 18px; height: 18px; border-radius: 5px; flex-shrink: 0; }
+  .ptab-icon.ig {
+    background: linear-gradient(45deg, var(--ig-grad-end), var(--ig-grad-mid), var(--ig-grad-start));
+  }
+  .ptab-icon.fb {
+    background: var(--fb-blue);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 13px; font-weight: 900;
+  }
+
+  /* ─── MAIN CONTENT ─── */
+  .main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+
+  .platform-panel { display: none; }
+  .platform-panel.active { display: block; }
+
+  /* ─── FILTERS BAR ─── */
+  .filters-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .filter-group label { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+  .filter-group select, .filter-group input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--text-main);
+    direction: rtl;
+    max-width: 130px;
+  }
+  .filter-reset {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .filter-reset:hover { border-color: #aaa; color: var(--text-main); }
+
+  /* ─── KPI GRID ─── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .kpi-icon { font-size: 20px; margin-bottom: 8px; }
+
+  /* platform accent lines */
+  .ig-accent { border-top: 3px solid; border-image: linear-gradient(90deg, var(--ig-grad-start), var(--ig-grad-end)) 1; }
+  .fb-accent { border-top: 3px solid var(--fb-blue); }
+
+  /* ─── SECTION HEADER ─── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    margin-top: 28px;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    width: 3px;
+    height: 18px;
+    border-radius: 2px;
+    display: block;
+  }
+  .ig .section-title::before { background: linear-gradient(to bottom, var(--ig-grad-start), var(--ig-grad-end)); }
+  .fb .section-title::before { background: var(--fb-blue); }
+
+  /* ─── TABLE ─── */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 820px;
+  }
+  thead th {
+    padding: 12px 14px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+  }
+  thead th:hover { background: #eef0f3; }
+  thead th.sort-asc::after { content: ' ↑'; }
+  thead th.sort-desc::after { content: ' ↓'; }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td {
+    padding: 11px 14px;
+    vertical-align: middle;
+    color: var(--text-main);
+  }
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 800;
+    color: white;
+  }
+  .rank-1 { background: #f5a623; }
+  .rank-2 { background: #9b9b9b; }
+  .rank-3 { background: #c47d3e; }
+  .rank-other { background: var(--border); color: var(--text-muted); }
+  .post-title {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--text-main);
+  }
+  .type-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .type-reel, .type-video, .type-סרטונים { background: #fce8e8; color: #c0392b; }
+  .type-image, .type-photo, .type-תמונה, .type-תמונות { background: #e8f4fd; color: #1565c0; }
+  .type-carousel, .type-קרוסלת { background: #f3e5f5; color: #6a1b9a; }
+  .type-text, .type-טקסט { background: #e8f5e9; color: #2e7d32; }
+  .type-reels { background: #fff3e0; color: #e65100; }
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: #e4e6ea;
+    flex: 1;
+    min-width: 50px;
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #1877f2, #00c6ff);
+    transition: width .5s;
+  }
+  .score-text { font-weight: 700; font-size: 12px; min-width: 42px; text-align: left; }
+
+  /* ─── CHARTS GRID ─── */
+  .charts-top {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .charts-bottom {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .chart-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* content type comparison */
+  .content-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .content-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .content-card-type {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    margin-bottom: 10px;
+  }
+  .content-stat { margin-bottom: 5px; }
+  .content-stat-label { font-size: 11px; color: var(--text-muted); }
+  .content-stat-val { font-size: 15px; font-weight: 700; color: var(--text-main); }
+
+  /* trends row */
+  .trends-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    .header-inner { height: 54px; }
+    .brand { font-size: 15px; }
+    .ptab { padding: 6px 12px; font-size: 13px; }
+    .main { padding: 16px 12px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi-value { font-size: 22px; }
+    .charts-top, .charts-bottom, .trends-grid { grid-template-columns: 1fr; }
+    .chart-wrap { height: 200px; }
+    .content-grid { grid-template-columns: repeat(2, 1fr); }
+    .filters-bar { gap: 8px; }
+    .filter-group { padding: 5px 9px; }
+    .section-header { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+
+  @media (max-width: 480px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .content-grid { grid-template-columns: 1fr; }
+    .platform-tabs { width: 100%; justify-content: center; }
+    .header-inner { flex-wrap: wrap; height: auto; padding: 10px 12px; gap: 10px; }
+  }
+
+  /* Scrollbar styling */
+  .table-wrap::-webkit-scrollbar { height: 5px; }
+  .table-wrap::-webkit-scrollbar-track { background: var(--bg); }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .empty-msg {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 40px 20px;
+    font-size: 14px;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      Social Analytics
+    </div>
+    <div class="platform-tabs">
+      <button class="ptab active-ig" onclick="switchTab('ig')">
+        <span class="ptab-icon ig"></span>
+        Instagram
+      </button>
+      <button class="ptab" onclick="switchTab('fb')">
+        <span class="ptab-icon fb">f</span>
+        Facebook
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ══════════════════ INSTAGRAM PANEL ══════════════════ -->
+  <div id="panel-ig" class="platform-panel ig active">
+
+    <!-- Filters -->
+    <div class="filters-bar">
+      <div class="filter-group">
+        <label>סוג תוכן</label>
+        <select id="ig-filter-type" onchange="applyFilters('ig')">
+          <option value="">הכל</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>תפוצה מינ׳</label>
+        <input type="number" id="ig-filter-reach-min" placeholder="0" onchange="applyFilters('ig')" style="width:70px">
+      </div>
+      <div class="filter-group">
+        <label>צפיות מינ׳</label>
+        <input type="number" id="ig-filter-views-min" placeholder="0" onchange="applyFilters('ig')" style="width:70px">
+      </div>
+      <button class="filter-reset" onclick="resetFilters('ig')">נקה פילטרים</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="ig-kpis"></div>
+
+    <!-- Top posts table -->
+    <div class="section-header">
+      <div class="section-title">דירוג פוסטים לפי Performance Score</div>
+    </div>
+    <div class="table-wrap">
+      <table id="ig-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable('ig','rank')">#</th>
+            <th>פוסט</th>
+            <th onclick="sortTable('ig','type')">סוג</th>
+            <th onclick="sortTable('ig','views')">צפיות</th>
+            <th onclick="sortTable('ig','reach')">תפוצה</th>
+            <th onclick="sortTable('ig','likes')">לייקים</th>
+            <th onclick="sortTable('ig','comments')">תגובות</th>
+            <th onclick="sortTable('ig','shares')">שיתופים</th>
+            <th onclick="sortTable('ig','saves')">שמירות</th>
+            <th onclick="sortTable('ig','score')">Performance Score</th>
+          </tr>
+        </thead>
+        <tbody id="ig-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Top 10 Charts -->
+    <div class="section-header" style="margin-top:28px">
+      <div class="section-title">Top 10 פוסטים</div>
+    </div>
+    <div class="charts-top">
+      <div class="chart-card">
+        <div class="chart-card-title">📡 לפי תפוצה</div>
+        <div class="chart-wrap"><canvas id="ig-chart-reach"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">❤️ לפי מעורבות</div>
+        <div class="chart-wrap"><canvas id="ig-chart-engagement"></canvas></div>
+      </div>
+    </div>
+    <div class="charts-bottom">
+      <div class="chart-card">
+        <div class="chart-card-title">🔁 לפי שיתופים</div>
+        <div class="chart-wrap"><canvas id="ig-chart-shares"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">🔖 לפי שמירות</div>
+        <div class="chart-wrap"><canvas id="ig-chart-saves"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Content type analysis -->
+    <div class="section-header">
+      <div class="section-title">ביצועים לפי סוג תוכן</div>
+    </div>
+    <div class="content-grid" id="ig-content-grid"></div>
+
+  </div><!-- /ig panel -->
+
+
+  <!-- ══════════════════ FACEBOOK PANEL ══════════════════ -->
+  <div id="panel-fb" class="platform-panel fb">
+
+    <!-- Filters -->
+    <div class="filters-bar">
+      <div class="filter-group">
+        <label>סוג תוכן</label>
+        <select id="fb-filter-type" onchange="applyFilters('fb')">
+          <option value="">הכל</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>תפוצה מינ׳</label>
+        <input type="number" id="fb-filter-reach-min" placeholder="0" onchange="applyFilters('fb')" style="width:70px">
+      </div>
+      <div class="filter-group">
+        <label>צפיות מינ׳</label>
+        <input type="number" id="fb-filter-views-min" placeholder="0" onchange="applyFilters('fb')" style="width:70px">
+      </div>
+      <button class="filter-reset" onclick="resetFilters('fb')">נקה פילטרים</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="fb-kpis"></div>
+
+    <!-- Top posts table -->
+    <div class="section-header">
+      <div class="section-title">דירוג פוסטים לפי Performance Score</div>
+    </div>
+    <div class="table-wrap">
+      <table id="fb-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>פוסט</th>
+            <th onclick="sortTable('fb','type')">סוג</th>
+            <th onclick="sortTable('fb','views')">צפיות</th>
+            <th onclick="sortTable('fb','reach')">תפוצה</th>
+            <th onclick="sortTable('fb','likes')">רגשות</th>
+            <th onclick="sortTable('fb','comments')">תגובות</th>
+            <th onclick="sortTable('fb','shares')">שיתופים</th>
+            <th onclick="sortTable('fb','link_clicks')">קליקים קישור</th>
+            <th onclick="sortTable('fb','score')">Performance Score</th>
+          </tr>
+        </thead>
+        <tbody id="fb-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Top 10 Charts -->
+    <div class="section-header" style="margin-top:28px">
+      <div class="section-title">Top 10 פוסטים</div>
+    </div>
+    <div class="charts-top">
+      <div class="chart-card">
+        <div class="chart-card-title">📡 לפי תפוצה</div>
+        <div class="chart-wrap"><canvas id="fb-chart-reach"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">❤️ לפי מעורבות</div>
+        <div class="chart-wrap"><canvas id="fb-chart-engagement"></canvas></div>
+      </div>
+    </div>
+    <div class="charts-bottom">
+      <div class="chart-card">
+        <div class="chart-card-title">🔁 לפי שיתופים</div>
+        <div class="chart-wrap"><canvas id="fb-chart-shares"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">🖱️ לפי קליקים על קישור</div>
+        <div class="chart-wrap"><canvas id="fb-chart-clicks"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Content type analysis -->
+    <div class="section-header">
+      <div class="section-title">ביצועים לפי סוג תוכן</div>
+    </div>
+    <div class="content-grid" id="fb-content-grid"></div>
+
+  </div><!-- /fb panel -->
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════════
+//  RAW DATA (derived directly from uploaded CSVs)
+// ═══════════════════════════════════════════════
+const RAW = {
+  ig: [
+    {id:"18127973080538375",title:"ביטלתי את הסכם חברון.\n\nמשמעות ההחלטה היא כי סמכויות רבות שניתנו בחברון ובמקומות הקדושים, ובהם סלע קיומנו, מערת המכפלה, א",type:"תמונה באינסטגרם",views:32334,reach:14644,likes:1450,shares:23,comments:129,saves:17,link_clicks:0,impressions:32334},
+    {id:"17947989969013293",title:"ברוך הבא לישראל, נשיא סומלילנד עבד א-רחמאן מוחמד עבדאללה!\n\nהביקור ההיסטורי בירושלים מסמל את השותפות החזקה בין שתי המדינו",type:"קרוסלת אינסטגרם",views:11448,reach:4902,likes:407,shares:21,comments:78,saves:26,link_clicks:0,impressions:11448},
+    {id:"17999207561779328",title:"יאיר גולן וגדי אייזנקוט. הם מתכוונים למה שהם אומרים.",type:"Reels באינסטגרם",views:11387,reach:6860,likes:460,shares:79,comments:23,saves:14,link_clicks:0,impressions:11387},
+    {id:"17999783072771056",title:"סמוטריץ׳: ״אם יצחק עמית וחבורתו רוצים להתערב בחוק יסוד - הם מוזמנים להקים מפלגה ולהיבחר לכנסת״",type:"תמונה באינסטגרם",views:5432,reach:0,likes:201,shares:0,comments:30,saves:0,link_clicks:0,impressions:5432},
+    {id:"17971204899117767",title:"שר האוצר בתגובה על תמונתו במדי אסיר מתקופת הגירוש מגוש קטיף: \"אני את התמונה הזאת ממסגר ותולה בגאווה\"",type:"Reels באינסטגרם",views:67181,reach:0,likes:2750,shares:113,comments:82,saves:0,link_clicks:0,impressions:67181},
+    {id:"17858388975662611",title:"אני משתתף מעומק הלב בצער משפחות הנופלים הגיבורים שנפלו בקרב בדרום לבנון.",type:"תמונה באינסטגרם",views:4398,reach:2521,likes:132,shares:1,comments:62,saves:4,link_clicks:0,impressions:4398},
+    {id:"18106722661804331",title:"\"המחשבה הזאת שלנו ש'זה לא נורא אם רוצחים אחד את השני אצל הערבים' - זה בשנייה הופך ללאומני ומתהפך על הראש שלנו\".",type:"Reels באינסטגרם",views:15270,reach:0,likes:461,shares:18,comments:22,saves:0,link_clicks:0,impressions:15270},
+    {id:"18124509583645579",title:"יום קשה מאוד לעם ישראל. התבשרנו בכאב גדול על נפילתם בקרב של ארבעה מלוחמינו, גיבורי ישראל",type:"תמונה באינסטגרם",views:3382,reach:1659,likes:156,shares:0,comments:65,saves:2,link_clicks:0,impressions:3382},
+    {id:"18112059364729049",title:"השר סמוטריץ': ״ממשלת שמאל עתידית עלולה לבטל מהלכים שביצענו ביו\"ש - ולהחזיר תוכניות מדיניות לשולחן״",type:"תמונה באינסטגרם",views:5925,reach:0,likes:114,shares:2,comments:27,saves:0,link_clicks:0,impressions:5925},
+    {id:"18082652357555958",title:"ג׳ תמוז - 32 שנים של געגוע לרבי מליובאוויטש. הרבי היה מנהיג רוחני ענק, איש של שליחות ואמונה.",type:"תמונה באינסטגרם",views:7004,reach:3532,likes:406,shares:0,comments:24,saves:10,link_clicks:0,impressions:7004},
+    {id:"18018346472848031",title:"ערכתי אתמול פגישה עם כ-20 נציגים מחברות, קרנות ויזמים מובילים בתחום ההייטק.",type:"תמונה באינסטגרם",views:12193,reach:5629,likes:427,shares:5,comments:23,saves:10,link_clicks:0,impressions:12193},
+    {id:"18101611769122933",title:"מסדירים עוד יישוב בישראל - והשבוע, גבעות. המטרה העתידית: הקמת עיר בגוש עציון 🇮🇱",type:"קרוסלת אינסטגרם",views:8710,reach:3989,likes:303,shares:4,comments:31,saves:3,link_clicks:0,impressions:8710},
+    {id:"17991141389808736",title:"בוקר קשה לעם ישראל. רס״ר (מיל׳) אלכסנדר פילין, בן 29 מחיפה, לוחם במפקדת אוגדה 36, נפל בקרב בדרום לבנון.",type:"תמונה באינסטגרם",views:4102,reach:2147,likes:94,shares:1,comments:49,saves:4,link_clicks:0,impressions:4102},
+    {id:"17869729848624570",title:"\"האם אני כופה עליהם משהו? אין דבר כזה, אני לא מאמין בזה. התורה שאנחנו לומדים לא מאמינה בזה\".",type:"Reels באינסטגרם",views:214593,reach:0,likes:11712,shares:2144,comments:394,saves:0,link_clicks:0,impressions:214593},
+    {id:"18233858521311323",title:"ביטלתי את הסכם חברון. חברון חוזרת לאחריות שלנו 🇮🇱 #ינוןמגל #ערוץ14",type:"Reels באינסטגרם",views:9578,reach:6583,likes:511,shares:8,comments:65,saves:9,link_clicks:0,impressions:9578},
+    {id:"18089722049628650",title:"שר האוצר בצלאל סמוטריץ' על המפלגות החרדיות: \"הם עדיין בגלות\"",type:"Reels באינסטגרם",views:31419,reach:0,likes:858,shares:32,comments:49,saves:0,link_clicks:0,impressions:31419},
+    {id:"18106517092973413",title:"\"ישבתי שלושה שבועות במעצר שב\"כ, חמישה יהודים באותו אגף עם 70 מחבלי חמאס - אני שם קיבלתי החלטה\"",type:"Reels באינסטגרם",views:26668,reach:0,likes:1867,shares:181,comments:106,saves:0,link_clicks:0,impressions:26668},
+    {id:"18094960328122153",title:"עוד יישוב חדש קם: הנחת אבן הפינה ליישוב החדש דורן על אדמת הר חברון 🇮🇱🇮🇱🇮🇱",type:"קרוסלת אינסטגרם",views:7677,reach:3439,likes:243,shares:4,comments:61,saves:4,link_clicks:0,impressions:7677},
+    {id:"17975041794049415",title:"אנחנו עושים מהלכים היסטוריים. מיישמים הלכה למעשה ריבונות בשטח 🇮🇱",type:"Reels באינסטגרם",views:5193,reach:3376,likes:274,shares:27,comments:61,saves:13,link_clicks:0,impressions:5193}
+  ],
+  fb: [
+    {id:"1548891333464130",title:"ברוך הבא לישראל, נשיא סומלילנד עבד א-רחמאן מוחמד עבדאללה! הביקור ההיסטורי בירושלים מסמל את השותפות החזקה",type:"תמונות",views:175330,reach:88608,likes:3607,shares:115,comments:701,saves:0,link_clicks:0,impressions:175330,total_clicks:13868},
+    {id:"1548520723501191",title:"ההסכם עם איראן רע לישראל ולעולם החופשי כולו. נקודה. למערכה המשותפת היו הישגים רבים בהחלשת איראן",type:"טקסט",views:64363,reach:39424,likes:1276,shares:31,comments:717,saves:0,link_clicks:0,impressions:64363,total_clicks:4455},
+    {id:"1553927299627200",title:"יאיר גולן וגדי אייזנקוט. הם מתכוונים למה שהם אומרים.",type:"סרטונים",views:24423,reach:18731,likes:581,shares:61,comments:268,saves:0,link_clicks:0,impressions:24423,total_clicks:1988},
+    {id:"1553643996322197",title:"אני אומר לשופטי בג״ץ, העם הוא הריבון. שלא תעזו להרוס את הדמוקרטיה הישראלית. צפו >>>",type:"סרטונים",views:21261,reach:19998,likes:937,shares:67,comments:824,saves:0,link_clicks:2,impressions:21261,total_clicks:2777},
+    {id:"1553117353041528",title:"אני משתתף מעומק הלב בצער משפחות הנופלים הגיבורים שנפלו בקרב בדרום לבנון.",type:"תמונות",views:82697,reach:48052,likes:2911,shares:23,comments:1129,saves:0,link_clicks:0,impressions:82697,total_clicks:4769},
+    {id:"1552006796485917",title:"יום קשה מאוד לעם ישראל. התבשרנו בכאב גדול על נפילתם בקרב של ארבעה מלוחמינו, גיבורי ישראל",type:"תמונות",views:23845,reach:13018,likes:990,shares:10,comments:552,saves:0,link_clicks:0,impressions:23845,total_clicks:1594},
+    {id:"1551348003218463",title:"אבא אוהב ❤️ מוזמנים להאזין לפודקאסט המלא שלי אצל גדי טאוב",type:"סרטונים",views:274649,reach:176029,likes:4173,shares:144,comments:525,saves:0,link_clicks:232,impressions:274649,total_clicks:6767},
+    {id:"1551272273226036",title:"ג׳ תמוז - 32 שנים של געגוע לרבי מליובאוויטש. הרבי היה מנהיג רוחני ענק, איש של שליחות ואמונה.",type:"תמונות",views:14339,reach:8401,likes:444,shares:11,comments:167,saves:0,link_clicks:0,impressions:14339,total_clicks:560},
+    {id:"1551191556567441",title:"ערכתי אתמול פגישה עם כ-20 נציגים מחברות, קרנות ויזמים מובילים בתחום ההייטק.",type:"תמונות",views:91626,reach:60177,likes:1401,shares:32,comments:632,saves:0,link_clicks:1,impressions:91626,total_clicks:11455},
+    {id:"1551094343243829",title:"מסדירים עוד יישוב בישראל - והשבוע, גבעות. המטרה העתידית: הקמת עיר בגוש עציון 🇮🇱",type:"תמונות",views:36731,reach:21491,likes:815,shares:21,comments:198,saves:0,link_clicks:0,impressions:36731,total_clicks:2431},
+    {id:"1550970656589531",title:"בוקר קשה לעם ישראל. רס״ר (מיל׳) אלכסנדר פילין, בן 29 מחיפה, לוחם במפקדת אוגדה 36, נפל בקרב בדרום לבנון.",type:"תמונות",views:23551,reach:13542,likes:918,shares:3,comments:380,saves:0,link_clicks:0,impressions:23551,total_clicks:1417},
+    {id:"1550501329969797",title:"לאחר החלטתי לבטל את הסכם חברון: אושרה בנייה בחברון היהודית, כולל מבנה חדש לישיבת ״שבי חברון״.",type:"תמונות",views:14090,reach:8519,likes:328,shares:6,comments:84,saves:0,link_clicks:0,impressions:14090,total_clicks:529},
+    {id:"1549663413386922",title:"עוד יישוב חדש קם: הנחת אבן הפינה ליישוב החדש דורן על אדמת הר חברון 🇮🇱🇮🇱🇮🇱",type:"תמונות",views:105839,reach:55782,likes:1075,shares:36,comments:347,saves:0,link_clicks:0,impressions:105839,total_clicks:10933},
+    {id:"1549521083401155",title:"אנחנו עושים מהלכים היסטוריים. מיישמים הלכה למעשה ריבונות בשטח 🇮🇱",type:"סרטונים",views:49617,reach:43415,likes:996,shares:74,comments:239,saves:0,link_clicks:1,impressions:49617,total_clicks:5136},
+    {id:"1549452060074724",title:"ביטלתי את הסכם חברון. משמעות ההחלטה היא כי סמכויות רבות שניתנו בחברון ובמקומות הקדושים",type:"תמונות",views:239575,reach:130106,likes:9310,shares:403,comments:1829,saves:0,link_clicks:3,impressions:239575,total_clicks:21231},
+    {id:"1549367556749841",title:"הנתונים המצוינים של הכלכלה מדברים בעד עצמם. אני שב וקורא לנגיד בנק ישראל: הורד את הריבית",type:"תמונות",views:23985,reach:14684,likes:249,shares:5,comments:156,saves:0,link_clicks:0,impressions:23985,total_clicks:1596}
+  ]
+};
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+const state = {
+  ig: { data: [], filtered: [], sortKey: 'score', sortDir: -1 },
+  fb: { data: [], filtered: [], sortKey: 'score', sortDir: -1 },
+  charts: {}
+};
+
+// ═══════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════
+function fmt(n) {
+  if (n === null || n === undefined || isNaN(n)) return '0';
+  return Math.round(n).toLocaleString('he-IL');
+}
+function fmtDec(n, d=2) {
+  if (!n || isNaN(n)) return '0';
+  return n.toLocaleString('he-IL', {maximumFractionDigits: d});
+}
+function shortTitle(t, max=45) {
+  if (!t) return '—';
+  const clean = t.replace(/\n/g,' ').trim();
+  return clean.length > max ? clean.slice(0, max) + '…' : clean;
+}
+function typeClass(t) {
+  if (!t) return '';
+  const l = t.toLowerCase();
+  if (l.includes('reel')) return 'type-reel';
+  if (l.includes('קרוסלת') || l.includes('carousel')) return 'type-carousel';
+  if (l.includes('תמונה') || l.includes('תמונות') || l.includes('image') || l.includes('photo')) return 'type-image';
+  if (l.includes('סרטון') || l.includes('video')) return 'type-video';
+  if (l.includes('טקסט') || l.includes('text')) return 'type-text';
+  return '';
+}
+function typeLabel(t) {
+  if (!t) return t;
+  return t.replace(' באינסטגרם','').replace('Reels','Reel');
+}
+
+// ═══════════════════════════════════════════════
+//  SCORE CALCULATION
+//  Score = (Reach×0.30) + (EngRate×0.30) + (Shares×0.20) + (Saves×0.10) + (LinkClicks×0.10)
+//  EngRate = (Likes+Comments+Shares+Saves) / Reach   (0 if reach=0)
+// ═══════════════════════════════════════════════
+function calcScore(p) {
+  const engRate = p.reach > 0
+    ? (p.likes + p.comments + p.shares + p.saves) / p.reach
+    : 0;
+  return (p.reach * 0.30) + (engRate * 1000 * 0.30) + (p.shares * 0.20) + (p.saves * 0.10) + (p.link_clicks * 0.10);
+}
+
+// ═══════════════════════════════════════════════
+//  INIT DATA
+// ═══════════════════════════════════════════════
+function initData(platform) {
+  const raw = RAW[platform];
+  const data = raw.map(p => ({ ...p, score: calcScore(p) }));
+  data.sort((a,b) => b.score - a.score);
+  state[platform].data = data;
+  state[platform].filtered = [...data];
+
+  // populate type filter
+  const types = [...new Set(data.map(p => p.type))];
+  const sel = document.getElementById(`${platform}-filter-type`);
+  types.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t; o.textContent = typeLabel(t);
+    sel.appendChild(o);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  KPIs
+// ═══════════════════════════════════════════════
+const KPI_DEFS_IG = [
+  { key:'views',   label:'צפיות',    icon:'👁️' },
+  { key:'reach',   label:'תפוצה',    icon:'📡' },
+  { key:'likes',   label:'לייקים',   icon:'❤️' },
+  { key:'comments',label:'תגובות',   icon:'💬' },
+  { key:'shares',  label:'שיתופים',  icon:'🔁' },
+  { key:'saves',   label:'שמירות',   icon:'🔖' },
+  { key:'count',   label:'פוסטים',   icon:'📄' },
+];
+const KPI_DEFS_FB = [
+  { key:'views',       label:'צפיות',          icon:'👁️' },
+  { key:'reach',       label:'תפוצה',           icon:'📡' },
+  { key:'likes',       label:'רגשות',           icon:'❤️' },
+  { key:'comments',    label:'תגובות',          icon:'💬' },
+  { key:'shares',      label:'שיתופים',         icon:'🔁' },
+  { key:'link_clicks', label:'קליקים קישור',    icon:'🔗' },
+  { key:'total_clicks',label:'סה״כ קליקים',     icon:'🖱️' },
+  { key:'count',       label:'פוסטים',          icon:'📄' },
+];
+
+function renderKPIs(platform) {
+  const data = state[platform].filtered;
+  const defs = platform === 'ig' ? KPI_DEFS_IG : KPI_DEFS_FB;
+  const accentClass = platform + '-accent';
+  const el = document.getElementById(`${platform}-kpis`);
+  el.innerHTML = defs.map(d => {
+    let val;
+    if (d.key === 'count') val = data.length;
+    else val = data.reduce((s,p) => s + (p[d.key] || 0), 0);
+    return `<div class="kpi-card ${accentClass}">
+      <div class="kpi-icon">${d.icon}</div>
+      <div class="kpi-label">${d.label}</div>
+      <div class="kpi-value num">${fmt(val)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  TABLE
+// ═══════════════════════════════════════════════
+function renderTable(platform) {
+  const data = state[platform].filtered;
+  const maxScore = Math.max(...data.map(p => p.score), 1);
+  const isFB = platform === 'fb';
+  const tbody = document.getElementById(`${platform}-tbody`);
+
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-msg">אין תוצאות לפילטר הנוכחי</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map((p, i) => {
+    const rank = i + 1;
+    const rankClass = rank <= 3 ? `rank-${rank}` : 'rank-other';
+    const pct = Math.round((p.score / maxScore) * 100);
+    const extra = isFB
+      ? `<td class="num">${fmt(p.link_clicks)}</td>`
+      : `<td class="num">${fmt(p.saves)}</td>`;
+    return `<tr>
+      <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+      <td><div class="post-title" title="${p.title.replace(/"/g,'&quot;')}">${shortTitle(p.title)}</div></td>
+      <td><span class="type-badge ${typeClass(p.type)}">${typeLabel(p.type)}</span></td>
+      <td class="num">${fmt(p.views)}</td>
+      <td class="num">${fmt(p.reach)}</td>
+      <td class="num">${fmt(p.likes)}</td>
+      <td class="num">${fmt(p.comments)}</td>
+      <td class="num">${fmt(p.shares)}</td>
+      ${extra}
+      <td>
+        <div class="score-bar-wrap">
+          <div class="score-bar"><div class="score-bar-fill" style="width:${pct}%"></div></div>
+          <span class="score-text num">${fmtDec(p.score,0)}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  SORT
+// ═══════════════════════════════════════════════
+function sortTable(platform, key) {
+  const s = state[platform];
+  if (s.sortKey === key) s.sortDir *= -1;
+  else { s.sortKey = key; s.sortDir = -1; }
+  s.filtered.sort((a,b) => s.sortDir * ((a[key]||0) - (b[key]||0)));
+  renderTable(platform);
+}
+
+// ═══════════════════════════════════════════════
+//  FILTERS
+// ═══════════════════════════════════════════════
+function applyFilters(platform) {
+  const typeVal   = document.getElementById(`${platform}-filter-type`).value;
+  const reachMin  = parseFloat(document.getElementById(`${platform}-filter-reach-min`).value) || 0;
+  const viewsMin  = parseFloat(document.getElementById(`${platform}-filter-views-min`).value) || 0;
+
+  state[platform].filtered = state[platform].data.filter(p => {
+    if (typeVal && p.type !== typeVal) return false;
+    if (p.reach < reachMin) return false;
+    if (p.views < viewsMin) return false;
+    return true;
+  });
+
+  renderKPIs(platform);
+  renderTable(platform);
+  renderCharts(platform);
+  renderContentGrid(platform);
+}
+
+function resetFilters(platform) {
+  document.getElementById(`${platform}-filter-type`).value = '';
+  document.getElementById(`${platform}-filter-reach-min`).value = '';
+  document.getElementById(`${platform}-filter-views-min`).value = '';
+  state[platform].filtered = [...state[platform].data];
+  renderKPIs(platform);
+  renderTable(platform);
+  renderCharts(platform);
+  renderContentGrid(platform);
+}
+
+// ═══════════════════════════════════════════════
+//  CHARTS
+// ═══════════════════════════════════════════════
+const CHART_COLORS = {
+  ig: {
+    bar: 'rgba(131,58,180,0.75)',
+    border: 'rgba(131,58,180,1)',
+    bar2: 'rgba(252,176,69,0.75)',
+    border2: 'rgba(252,176,69,1)',
+  },
+  fb: {
+    bar: 'rgba(24,119,242,0.75)',
+    border: 'rgba(24,119,242,1)',
+    bar2: 'rgba(66,183,42,0.75)',
+    border2: 'rgba(66,183,42,1)',
+  }
+};
+
+function destroyChart(id) {
+  if (state.charts[id]) { state.charts[id].destroy(); delete state.charts[id]; }
+}
+
+function makeBarChart(canvasId, labels, values, color, borderColor, label) {
+  destroyChart(canvasId);
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  state.charts[canvasId] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label, data: values, backgroundColor: color, borderColor, borderWidth: 1.5, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ' ' + Math.round(ctx.parsed.x).toLocaleString('he-IL')
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { font: { size: 11 }, callback: v => v >= 1000 ? (v/1000).toFixed(0)+'K' : v },
+          grid: { color: '#eee' }
+        },
+        y: {
+          ticks: { font: { size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+function renderCharts(platform) {
+  const data = state[platform].filtered;
+  const c = CHART_COLORS[platform];
+
+  const top10 = (arr, key) => [...arr].sort((a,b) => b[key]-a[key]).slice(0,10);
+  const lbl = arr => arr.map(p => shortTitle(p.title, 25));
+
+  // reach
+  const byReach = top10(data, 'reach');
+  makeBarChart(`${platform}-chart-reach`, lbl(byReach), byReach.map(p=>p.reach), c.bar, c.border, 'תפוצה');
+
+  // engagement
+  const byEng = top10(data.map(p => ({ ...p, eng: p.likes+p.comments+p.shares+p.saves })), 'eng');
+  makeBarChart(`${platform}-chart-engagement`, lbl(byEng), byEng.map(p=>p.eng), c.bar2, c.border2, 'מעורבות');
+
+  // shares
+  const byShares = top10(data, 'shares');
+  makeBarChart(`${platform}-chart-shares`, lbl(byShares), byShares.map(p=>p.shares), c.bar, c.border, 'שיתופים');
+
+  if (platform === 'ig') {
+    const bySaves = top10(data, 'saves');
+    makeBarChart(`ig-chart-saves`, lbl(bySaves), bySaves.map(p=>p.saves), c.bar2, c.border2, 'שמירות');
+  } else {
+    const byClicks = top10(data, 'link_clicks');
+    makeBarChart(`fb-chart-clicks`, lbl(byClicks), byClicks.map(p=>p.link_clicks), c.bar2, c.border2, 'קליקים');
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  CONTENT TYPE GRID
+// ═══════════════════════════════════════════════
+function renderContentGrid(platform) {
+  const data = state[platform].filtered;
+  const types = [...new Set(data.map(p => p.type))];
+  const el = document.getElementById(`${platform}-content-grid`);
+
+  el.innerHTML = types.map(type => {
+    const posts = data.filter(p => p.type === type);
+    const avg = key => posts.length ? posts.reduce((s,p) => s+(p[key]||0), 0) / posts.length : 0;
+    const avgEng = posts.length
+      ? posts.reduce((s,p) => s + p.likes + p.comments + p.shares + p.saves, 0) / posts.length
+      : 0;
+    return `<div class="content-card">
+      <div class="content-card-type"><span class="type-badge ${typeClass(type)}">${typeLabel(type)}</span> <span style="color:#90949c;font-size:11px;margin-right:4px">(${posts.length} פוסטים)</span></div>
+      <div class="content-stat">
+        <div class="content-stat-label">ממוצע תפוצה</div>
+        <div class="content-stat-val num">${fmt(avg('reach'))}</div>
+      </div>
+      <div class="content-stat">
+        <div class="content-stat-label">ממוצע צפיות</div>
+        <div class="content-stat-val num">${fmt(avg('views'))}</div>
+      </div>
+      <div class="content-stat">
+        <div class="content-stat-label">ממוצע מעורבות</div>
+        <div class="content-stat-val num">${fmt(avgEng)}</div>
+      </div>
+      <div class="content-stat">
+        <div class="content-stat-label">ממוצע שיתופים</div>
+        <div class="content-stat-val num">${fmt(avg('shares'))}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  TAB SWITCHING
+// ═══════════════════════════════════════════════
+function switchTab(platform) {
+  document.querySelectorAll('.platform-panel').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.ptab').forEach(el => el.classList.remove('active-ig','active-fb'));
+  document.getElementById(`panel-${platform}`).classList.add('active');
+  const btn = document.querySelectorAll('.ptab')[platform === 'ig' ? 0 : 1];
+  btn.classList.add(`active-${platform}`);
+  // re-render charts now that canvas is visible
+  renderCharts(platform);
+}
+
+// ═══════════════════════════════════════════════
+//  BOOTSTRAP
+// ═══════════════════════════════════════════════
+['ig','fb'].forEach(p => {
+  initData(p);
+  renderKPIs(p);
+  renderTable(p);
+  renderContentGrid(p);
+});
+// charts for initial tab (ig)
+setTimeout(() => renderCharts('ig'), 100);
+</script>
+</body>
+</html>
